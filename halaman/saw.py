@@ -1,105 +1,84 @@
+"""Langkah 2 - Urutan Prioritas (SAW)."""
 import pandas as pd
 import streamlit as st
 import db
 import layanan
 import proses
+from algoritma import saw
+from layanan import KEPENTINGAN
 from ui import judul, rp, tabel
 
-
-def _kriteria():
-    df = db.query("SELECT * FROM kriteria ORDER BY kode_kriteria")
-    df["bobot"] = df["bobot"].astype(float)
-    return df
+ARAH = {"benefit": "makin besar makin diprioritaskan", "cost": "makin kecil makin diprioritaskan"}
 
 
-# ------------------------------------------------------------------ KRITERIA
-def kriteria(user):
-    judul("Kriteria & Bobot SAW", "D8: kriteria penilaian prioritas penanganan barang")
-    df = _kriteria()
-    tabel(df[["kode_kriteria", "nama_kriteria", "jenis", "bobot", "sumber_data"]], use_container_width=True, hide_index=True)
-    st.caption("Benefit: makin besar makin prioritas (normalisasi x / max). Cost: makin kecil makin prioritas (normalisasi min / x). "
-               "Total bobot harus 1.")
-    with st.form("bobot"):
-        baru = {}
-        for _, k in df.iterrows():
-            c = st.columns([3, 1, 1])
-            c[0].markdown(f"**{k['kode_kriteria']}** - {k['nama_kriteria']}")
-            j = c[1].selectbox("Jenis", ["benefit", "cost"], index=0 if k["jenis"] == "benefit" else 1, key=f"j{k['id_kriteria']}")
-            b = c[2].number_input("Bobot", 0.0, 1.0, float(k["bobot"]), step=0.05, format="%.2f", key=f"b{k['id_kriteria']}")
-            baru[int(k["id_kriteria"])] = (j, b)
-        total = sum(b for _, b in baru.values())
-        if st.form_submit_button("Simpan bobot", type="primary"):
-            if abs(total - 1) > 0.001:
-                st.error(f"Total bobot = {total:.2f}. Harus 1,00.")
-            else:
-                for i, (j, b) in baru.items():
-                    db.execute("UPDATE kriteria SET jenis=%s, bobot=%s WHERE id_kriteria=%s", (j, round(b, 2), i))
-                st.success("Bobot disimpan. Jalankan ulang perhitungan SAW agar ranking ikut berubah.")
-                st.rerun()
+def halaman(user):
+    admin = user["peran"] == "admin"
+    judul("Langkah 2 - Urutan Prioritas" if admin else "Urutan Prioritas",
+          "Barang yang <b>Kurang Baik</b> atau <b>Rusak Berat</b> diberi nilai 0 sampai 1 berdasarkan 4 hal: "
+          "kondisi, umur, kepentingan, dan biaya perbaikan. <b>Nilai tertinggi = paling perlu ditangani lebih dulu.</b>")
+    kr = layanan.kriteria()
+    tk = kr[["kode", "nama", "bobot", "jenis"]].copy()
+    tk["bobot"] = (tk["bobot"] * 100).round().astype(int).astype(str) + "%"
+    tk["jenis"] = tk["jenis"].map(ARAH)
+    tabel(tk.rename(columns={"kode": "kode", "nama": "yang dinilai", "jenis": "aturan"}))
 
+    if admin:
+        _atur_bobot(kr)
+        if st.button("Hitung urutan prioritas", type="primary"):
+            n = proses.hitung_prioritas()
+            st.success(f"{n} barang sudah diurutkan. Lanjutkan ke Langkah 3." if n
+                       else "Tidak ada barang Kurang Baik / Rusak Berat. Jalankan Langkah 1 dulu.")
 
-# ------------------------------------------------------------------ PERANGKINGAN
-def prioritas(user):
-    judul("Perangkingan Prioritas (SAW)", "Proses 4.0: unit berkondisi Kurang Baik / Rusak Berat diranking untuk ditangani")
-    kr = _kriteria()
-    kl = layanan.klasifikasi_terbaru()
-    if kl.empty:
-        st.info("Belum ada hasil klasifikasi C4.5. Jalankan prediksi di menu Klasifikasi C4.5.")
+    el = layanan.elektronik()
+    el = el[el["peringkat"].notna()].sort_values("peringkat") if not el.empty else el
+    if el.empty:
+        st.info("Belum ada urutan prioritas.")
         return
-    alt = kl[kl["kondisi_akhir"].isin(["Kurang Baik", "Rusak Berat"])]
-    st.caption(f"{len(alt)} unit menjadi alternatif (dari {len(kl)} unit yang dinilai). Total bobot kriteria: {kr['bobot'].sum():.2f}")
-    if st.button("Hitung ranking SAW", type="primary"):
-        n, periode = proses.hitung_saw()
-        if not n:
-            st.warning("Tidak ada unit Kurang Baik / Rusak Berat.")
-        else:
-            st.success(f"Ranking {n} unit tersimpan (periode {periode}).")
+    t = el[["peringkat", "kode_unit", "nama_barang", "ruangan", "kondisi", "umur_tahun", "kepentingan",
+            "biaya_perbaikan", "nilai_prioritas"]].copy()
+    t["peringkat"] = t["peringkat"].astype(int)
+    t["kepentingan"] = t["kepentingan"].map(KEPENTINGAN)
+    t["biaya_perbaikan"] = t["biaya_perbaikan"].apply(rp)
+    t["nilai_prioritas"] = t["nilai_prioritas"].astype(float).map(lambda v: f"{v:.4f}")
+    tabel(t.rename(columns={"umur_tahun": "umur (tahun)"}), height=420)
+    _detail(kr)
 
-    periode = layanan.periode_saw_terbaru()
-    if not periode:
-        st.info("Tekan **Hitung ranking SAW** untuk memulai.")
-        return
-    hs = layanan.hasil_saw_periode(periode)
-    det = db.query("""SELECT d.id_hasil, k.kode_kriteria, d.nilai_x, d.nilai_r FROM detail_saw d
-                      JOIN kriteria k ON k.id_kriteria = d.id_kriteria
-                      JOIN hasil_saw h ON h.id_hasil = d.id_hasil WHERE h.periode = %s""", (periode,))
-    det["nilai_x"] = det["nilai_x"].astype(float)
-    det["nilai_r"] = det["nilai_r"].astype(float)
-    label = hs.set_index("id_hasil")["kode_unit"]
-    st.markdown(f"**Periode perhitungan:** {periode}")
 
-    t1, t2, t3, t4 = st.tabs(["Hasil ranking", "1. Matriks keputusan (X)", "2. Normalisasi (R)", "3. Nilai preferensi (V)"])
-    with t1:
-        tampil = hs[["ranking", "kode_unit", "nama_barang", "merk", "nama_ruangan", "kondisi", "nilai_v", "est_biaya"]].copy()
-        tampil["nilai_v"] = tampil["nilai_v"].astype(float).map(lambda v: f"{v:.4f}")
-        tampil["est_biaya"] = tampil["est_biaya"].apply(rp)
-        tampil = tampil.rename(columns={"est_biaya": "est_biaya_perbaikan"})
-        tabel(tampil, hide_index=True, height=460)
-        st.caption("Nilai V ditampilkan 4 desimal. **est_biaya_perbaikan** = estimasi biaya memperbaiki unit (kriteria C5). "
-                   "Pada menu Rencana Pemeliharaan, unit Rusak Berat yang biaya perbaikannya lebih dari 50% harga barang baru "
-                   "diusulkan **diganti**, sehingga biaya yang dipakai adalah harga barang baru (bisa berbeda dari kolom ini).")
-    with t2:
-        X = det.pivot(index="id_hasil", columns="kode_kriteria", values="nilai_x")
-        X.index = X.index.map(label)
-        st.caption("C1 kondisi: Baik=1, Kurang Baik=2, Rusak Berat=3 | C2 umur (tahun) | C3 jumlah laporan kerusakan 12 bulan | "
-                   "C4 kepentingan 1-5 | C5 estimasi biaya perbaikan (Rp)")
-        tabel(X, use_container_width=True)
-        pemb = {k["kode_kriteria"]: (X[k["kode_kriteria"]].max() if k["jenis"] == "benefit" else X[k["kode_kriteria"]].min())
-                for _, k in kr.iterrows() if k["kode_kriteria"] in X.columns}
-        st.markdown("**Nilai pembagi** (max untuk benefit, min untuk cost)")
-        tabel(pd.DataFrame([pemb], index=["pembagi"]), use_container_width=True)
-    with t3:
-        R = det.pivot(index="id_hasil", columns="kode_kriteria", values="nilai_r")
-        R.index = R.index.map(label)
-        st.latex(r"r_{ij} = \frac{x_{ij}}{\max_i x_{ij}} \;(\text{benefit}) \qquad r_{ij} = \frac{\min_i x_{ij}}{x_{ij}} \;(\text{cost})")
-        tabel(R.style.format("{:.4f}"))
-    with t4:
-        st.latex(r"V_i = \sum_{j=1}^{n} w_j \, r_{ij}")
-        w = kr.set_index("kode_kriteria")["bobot"]
-        R = det.pivot(index="id_hasil", columns="kode_kriteria", values="nilai_r")
-        kontribusi = R.mul(w, axis=1).round(4)
-        kontribusi["V"] = kontribusi.sum(axis=1).round(4)
-        kontribusi.index = kontribusi.index.map(label)
-        tabel(kontribusi.sort_values("V", ascending=False).style.format("{:.4f}"))
-        st.caption("Kolom C1-C5 = bobot x nilai normalisasi (w x r); V = jumlah kolom C1-C5.")
-        st.caption("Bobot: " + ", ".join(f"{k} = {v:.2f}" for k, v in w.items()))
+def _atur_bobot(kr):
+    with st.expander("Ubah bobot (opsional)"):
+        st.caption("Bobot = seberapa penting setiap hal. Jumlah semua bobot harus 100%.")
+        with st.form("bobot"):
+            c = st.columns(len(kr))
+            baru = {r["kode"]: c[i].number_input(f"{r['kode']} {r['nama']} (%)", 0, 100, int(round(r["bobot"] * 100)))
+                    for i, r in kr.reset_index(drop=True).iterrows()}
+            if st.form_submit_button("Simpan bobot"):
+                if sum(baru.values()) != 100:
+                    st.error(f"Jumlah bobot {sum(baru.values())}%, harus 100%.")
+                else:
+                    for kode, b in baru.items():
+                        db.execute("UPDATE kriteria SET bobot=%s WHERE kode=%s", (b / 100, kode))
+                    st.success("Bobot disimpan. Tekan 'Hitung urutan prioritas' agar urutan ikut berubah.")
+                    st.rerun()
+
+
+def _detail(kr):
+    with st.expander("Lihat cara hitung (metode SAW) - untuk penjelasan ke dosen"):
+        alt = proses.data_saw()
+        if not alt:
+            return
+        h = saw(alt, kr.to_dict("records"))
+        nama = layanan.elektronik().set_index("id_elektronik")["kode_unit"]
+        st.markdown("**1. Nilai awal tiap barang (X)**  \nC1 kondisi: Kurang Baik = 2, Rusak Berat = 3 · C2 umur dalam tahun · "
+                    "C3 kepentingan: Biasa = 1, Penting = 2, Sangat penting = 3 · C4 biaya perbaikan (Rp)")
+        X = pd.DataFrame(h["X"]).set_index("id").rename(index=nama)
+        st.dataframe(X, use_container_width=True)
+        st.markdown("**2. Nilai dibuat setara 0-1 (normalisasi R)**  \nUntuk C1-C3 (makin besar makin prioritas): "
+                    "nilai ÷ nilai terbesar. Untuk C4 biaya (makin kecil makin prioritas): biaya terkecil ÷ nilai.")
+        st.caption("Pembagi: " + ", ".join(f"{k} = {v:,.0f}" for k, v in h["pembagi"].items()))
+        R = pd.DataFrame(h["R"]).set_index("id").rename(index=nama)
+        st.dataframe(R.style.format("{:.4f}"), use_container_width=True)
+        st.markdown("**3. Nilai akhir (V)** = jumlah (bobot × nilai R) untuk setiap barang")
+        w = kr.set_index("kode")["bobot"]
+        V = R.mul(w, axis=1)
+        V["V"] = V.sum(axis=1)
+        st.dataframe(V.sort_values("V", ascending=False).style.format("{:.4f}"), use_container_width=True)
