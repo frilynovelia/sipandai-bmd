@@ -9,13 +9,14 @@ from ui import judul, rp, tabel
 def halaman(user):
     admin = user["peran"] == "admin"
     if admin:
-        judul("Langkah 3 - Rencana Perbaikan",
+        judul("Rencana Perbaikan",
               "Masukkan dana yang tersedia. Sistem mengambil barang dari <b>urutan prioritas teratas</b> selama dana masih "
               "cukup. Barang yang biayanya melebihi sisa dana dilewati (<b>ditunda</b>) dan sistem lanjut ke barang "
-              "berikutnya. Rencana lalu dikirim ke Kepala Dinas.")
+              "berikutnya. Rencana lalu dikirim ke Kepala Dinas.", ikon_nama="wallet", langkah=3, label="Langkah 3 dari 3")
         _buat()
     else:
-        judul("Persetujuan Rencana", "Periksa rencana perbaikan dari Pengurus Barang, lalu setujui atau tolak.")
+        judul("Persetujuan Rencana", "Periksa rencana perbaikan dari Pengurus Barang, lalu setujui atau tolak.",
+              ikon_nama="check", label="Kepala Dinas")
 
     semua = db.query("SELECT * FROM rencana ORDER BY id_rencana DESC")
     if semua.empty:

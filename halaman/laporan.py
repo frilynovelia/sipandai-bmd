@@ -9,7 +9,7 @@ from ui import judul
 
 
 def halaman(user):
-    judul("Unduh Laporan", "Unduh semua data dan hasil dalam satu file Excel.")
+    judul("Unduh Laporan", "Unduh semua data dan hasil dalam satu file Excel.", ikon_nama="file", label="Laporan")
     kir = db.query("""SELECT r.nama_ruangan AS ruangan, b.no_kir AS no, b.nama_barang, b.merk, b.no_seri, b.ukuran, b.bahan,
                              b.tahun, b.kode_barang, b.jumlah, b.perolehan, b.keadaan, b.keterangan
                       FROM barang b JOIN ruangan r ON r.id_ruangan = b.id_ruangan ORDER BY b.id_barang""")

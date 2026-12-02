@@ -8,7 +8,7 @@ from ui import judul, rp, tabel
 
 
 def daftar_barang(user):
-    judul("Daftar Barang (KIR)", "Isi Kartu Inventaris Ruangan (KIR) Disperindag Sulut 2026, sama seperti dokumen PDF.")
+    judul("Daftar Barang (KIR)", "Isi Kartu Inventaris Ruangan (KIR) Disperindag Sulut 2026, sama seperti dokumen PDF.", ikon_nama="door", label="Data")
     ru = db.query("SELECT * FROM ruangan ORDER BY id_ruangan")
     pilih = st.selectbox("Ruangan", ["Semua ruangan"] + ru["nama_ruangan"].tolist())
     df = db.query("""SELECT r.nama_ruangan AS ruangan, b.no_kir AS no, b.nama_barang, b.merk, b.no_seri, b.ukuran, b.bahan,
@@ -27,7 +27,8 @@ def daftar_barang(user):
 
 def barang_elektronik(user):
     judul("Barang Elektronik", "Barang elektronik dari KIR dicatat per unit. Data di sini dipakai sistem untuk "
-          "menebak kondisi (Langkah 1) dan menghitung prioritas (Langkah 2). Ubah datanya bila ada perubahan di lapangan.")
+          "menebak kondisi (Langkah 1) dan menghitung prioritas (Langkah 2). Ubah datanya bila ada perubahan di lapangan.",
+          ikon_nama="cpu", label="Data")
     el = layanan.elektronik()
     if el.empty:
         st.info("Belum ada data barang elektronik.")
@@ -63,7 +64,7 @@ def barang_elektronik(user):
 
 def data_riwayat(user):
     judul("Data Riwayat Pemeriksaan", "Catatan pemeriksaan barang elektronik tahun-tahun sebelumnya yang kondisinya "
-          "sudah diketahui. Sistem <b>belajar</b> dari data ini untuk menebak kondisi barang (Langkah 1).")
+          "sudah diketahui. Sistem <b>belajar</b> dari data ini untuk menebak kondisi barang (Langkah 1).", ikon_nama="book", label="Data")
     df = db.query("SELECT * FROM riwayat_pemeriksaan ORDER BY id_riwayat")
     c = st.columns(3)
     c[0].metric("Jumlah data", len(df))

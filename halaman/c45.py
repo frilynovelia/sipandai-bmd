@@ -9,10 +9,11 @@ from ui import judul, tabel
 
 
 def halaman(user):
-    judul("Langkah 1 - Cek Kondisi Barang",
+    judul("Cek Kondisi Barang",
           "Sistem melihat 4 hal dari setiap barang elektronik: <b>umur</b>, <b>seberapa sering dipakai</b>, "
           "<b>pernah diperbaiki atau tidak</b>, dan <b>ada keluhan atau tidak</b>. Dengan belajar dari data riwayat "
-          "pemeriksaan, sistem menebak kondisinya: <b>Baik</b>, <b>Kurang Baik</b>, atau <b>Rusak Berat</b>.")
+          "pemeriksaan, sistem menebak kondisinya: <b>Baik</b>, <b>Kurang Baik</b>, atau <b>Rusak Berat</b>.",
+          ikon_nama="search", langkah=1, label="Langkah 1 dari 3")
     if st.button("Cek kondisi semua barang", type="primary"):
         try:
             n, akurasi = proses.cek_kondisi()

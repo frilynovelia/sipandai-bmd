@@ -13,9 +13,10 @@ ARAH = {"benefit": "makin besar makin diprioritaskan", "cost": "makin kecil maki
 
 def halaman(user):
     admin = user["peran"] == "admin"
-    judul("Langkah 2 - Urutan Prioritas" if admin else "Urutan Prioritas",
+    judul("Urutan Prioritas",
           "Barang yang <b>Kurang Baik</b> atau <b>Rusak Berat</b> diberi nilai 0 sampai 1 berdasarkan 4 hal: "
-          "kondisi, umur, kepentingan, dan biaya perbaikan. <b>Nilai tertinggi = paling perlu ditangani lebih dulu.</b>")
+          "kondisi, umur, kepentingan, dan biaya perbaikan. <b>Nilai tertinggi = paling perlu ditangani lebih dulu.</b>",
+          ikon_nama="list", langkah=2 if admin else None, label="Langkah 2 dari 3" if admin else "Kepala Dinas")
     kr = layanan.kriteria()
     tk = kr[["kode", "nama", "bobot", "jenis"]].copy()
     tk["bobot"] = (tk["bobot"] * 100).round().astype(int).astype(str) + "%"
