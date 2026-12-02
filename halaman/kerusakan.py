@@ -1,7 +1,7 @@
 import datetime as dt
 import streamlit as st
 import db
-from ui import judul, rp
+from ui import judul, rp, tabel
 
 
 def _unit_ruangan(id_ruangan):
@@ -18,7 +18,7 @@ def barang_ruangan(user):
     judul(f"Barang di Ruangan {nama_r}")
     df = db.query("""SELECT kode_unit, nama_barang, merk, no_seri, tahun_perolehan, keadaan_kir
                      FROM unit_barang WHERE id_ruangan=%s ORDER BY id_unit""", (int(user["id_ruangan"]),))
-    st.dataframe(df, use_container_width=True, hide_index=True)
+    tabel(df, use_container_width=True, hide_index=True)
 
 
 def lapor(user):
@@ -48,7 +48,7 @@ def status_laporan(user):
     if df.empty:
         st.info("Belum ada laporan.")
     else:
-        st.dataframe(df, use_container_width=True, hide_index=True)
+        tabel(df, use_container_width=True, hide_index=True)
 
 
 # ------------------------------------------------------------------ ADMIN
@@ -63,7 +63,7 @@ def kelola(user):
         if f == "Belum selesai":
             sql += " WHERE l.status <> 'Selesai'"
         df = db.query(sql + " ORDER BY l.id_laporan DESC")
-        st.dataframe(df, use_container_width=True, hide_index=True)
+        tabel(df, use_container_width=True, hide_index=True)
         if not df.empty:
             st.markdown("#### Tindak lanjuti laporan")
             pilih = st.selectbox("Laporan", df["id_laporan"],
@@ -98,4 +98,4 @@ def kelola(user):
                          FROM riwayat_perbaikan p JOIN unit_barang u ON u.id_unit=p.id_unit JOIN ruangan r ON r.id_ruangan=u.id_ruangan
                          ORDER BY p.tanggal_perbaikan DESC""")
         st.caption(f"{len(df)} perbaikan, total biaya {rp(df['biaya'].sum() if not df.empty else 0)}")
-        st.dataframe(df, use_container_width=True, hide_index=True)
+        tabel(df, use_container_width=True, hide_index=True)

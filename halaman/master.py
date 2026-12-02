@@ -1,7 +1,7 @@
 import hashlib
 import streamlit as st
 import db
-from ui import judul
+from ui import judul, tabel
 
 JENIS_RUANGAN = ["Kesekretariatan", "Kasubag", "Staf bidang", "Pelayanan publik", "Pimpinan", "Penunjang"]
 
@@ -19,7 +19,7 @@ def ruangan(user):
                      GROUP BY r.id_ruangan, r.kode_ruangan, r.nama_ruangan, r.jenis_ruangan, r.jumlah_pegawai,
                               r.beban_kerja, r.layanan_publik
                      ORDER BY r.id_ruangan""")
-    st.dataframe(df, use_container_width=True, hide_index=True)
+    tabel(df, use_container_width=True, hide_index=True)
 
     t1, t2, t3 = st.tabs(["Tambah", "Ubah", "Hapus"])
     with t1:
@@ -93,7 +93,7 @@ def unit(user):
         sql += " AND u.kepentingan IS NOT NULL"
     df = db.query(sql + " ORDER BY u.id_unit", tuple(par))
     st.caption(f"{len(df)} unit ditampilkan")
-    st.dataframe(df.drop(columns=["id_unit"]), use_container_width=True, hide_index=True, height=380)
+    tabel(df.drop(columns=["id_unit"]), use_container_width=True, hide_index=True, height=380)
 
     t1, t2, t3 = st.tabs(["Tambah unit", "Ubah unit", "Hapus unit"])
     with t1:
@@ -173,7 +173,7 @@ def pengguna(user):
     judul("Data Pengguna", "Akun login sistem")
     df = db.query("""SELECT s.id_user, s.nama, s.username, s.role, r.nama_ruangan
                      FROM users s LEFT JOIN ruangan r ON r.id_ruangan = s.id_ruangan ORDER BY s.id_user""")
-    st.dataframe(df, use_container_width=True, hide_index=True)
+    tabel(df, use_container_width=True, hide_index=True)
     ru = db.query("SELECT id_ruangan, nama_ruangan FROM ruangan ORDER BY id_ruangan")
     t1, t2 = st.tabs(["Tambah pengguna", "Hapus / reset password"])
     with t1:

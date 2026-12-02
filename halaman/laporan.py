@@ -3,7 +3,7 @@ import pandas as pd
 import streamlit as st
 import db
 import layanan
-from ui import judul
+from ui import judul, tabel
 
 
 def _excel(sheets):
@@ -42,6 +42,6 @@ def tampil(user):
                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", type="primary")
     for nama, df in pilihan.items():
         with st.expander(f"{nama} ({len(df)} baris)"):
-            st.dataframe(df, use_container_width=True, hide_index=True)
+            tabel(df, use_container_width=True, hide_index=True)
             st.download_button(f"Unduh {nama} (CSV)", df.to_csv(index=False).encode("utf-8-sig"),
                                file_name=nama.replace(" ", "_") + ".csv", mime="text/csv", key="csv_" + nama)

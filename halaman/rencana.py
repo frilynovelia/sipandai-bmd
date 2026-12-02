@@ -2,15 +2,18 @@ import datetime as dt
 import streamlit as st
 import db
 import layanan
-from algoritma import tentukan_tindakan, greedy_anggaran
-from ui import judul, rp
+import proses
+from ui import judul, rp, tabel
 
 
 def tampil(user):
     judul("Rencana Pemeliharaan & Pengadaan", "Proses 5.0 dan 6.0: pilih unit sesuai pagu anggaran (Greedy), lalu ajukan ke Kepala Dinas")
     role = user["role"]
-    if role in ("admin", "kasubag"):
+    if role == "kasubag":
         _buat_rencana()
+    elif role == "admin":
+        st.info("Pagu anggaran diinput oleh **Kasubag Perencanaan Keuangan** (sesuai use case). "
+                "Admin menyiapkan ranking SAW; rencana di bawah dapat dilihat dan rencana yang belum disetujui dapat dihapus.")
     rc = db.query("""SELECT r.id_rencana, r.tahun_anggaran, r.pagu_anggaran, r.total_biaya, r.status_persetujuan,
                             r.tanggal_persetujuan, s.nama AS penyetuju
                      FROM rencana_pemeliharaan r LEFT JOIN users s ON s.id_user = r.id_user ORDER BY r.id_rencana DESC""")
@@ -21,18 +24,24 @@ def tampil(user):
     t = rc.copy()
     t["pagu_anggaran"] = t["pagu_anggaran"].apply(rp)
     t["total_biaya"] = t["total_biaya"].apply(rp)
-    st.dataframe(t, use_container_width=True, hide_index=True)
+    tabel(t, use_container_width=True, hide_index=True)
 
     pilih = st.selectbox("Lihat detail rencana", rc["id_rencana"],
                          format_func=lambda i: f"Rencana #{i} - tahun {int(rc.set_index('id_rencana').loc[i, 'tahun_anggaran'])} "
                                                f"({rc.set_index('id_rencana').loc[i, 'status_persetujuan']})")
     r = rc.set_index("id_rencana").loc[pilih]
     det = db.query("""SELECT h.ranking, u.kode_unit, u.nama_barang, u.merk, ru.nama_ruangan,
-                             COALESCE(k.kondisi_verifikasi, k.kondisi_prediksi) AS kondisi, h.nilai_v, d.tindakan, d.biaya, d.status
+                             COALESCE(k.kondisi_verifikasi, k.kondisi_prediksi) AS kondisi, h.nilai_v, d.tindakan, d.biaya, d.status,
+                             h.est_biaya AS biaya_perbaikan, u.harga_baru
                       FROM detail_rencana d JOIN hasil_saw h ON h.id_hasil = d.id_hasil
                       JOIN hasil_klasifikasi k ON k.id_klasifikasi = h.id_klasifikasi
                       JOIN unit_barang u ON u.id_unit = k.id_unit JOIN ruangan ru ON ru.id_ruangan = u.id_ruangan
                       WHERE d.id_rencana = %s ORDER BY h.ranking""", (int(pilih),))
+    det["nilai_v"] = det["nilai_v"].astype(float).map(lambda v: f"{v:.4f}")
+    det["keterangan"] = [
+        (f"Ganti: biaya perbaikan {rp(b)} > 50% harga baru {rp(h)}, jadi dipakai harga baru" if t == "Ganti" else "Perbaiki: biaya perbaikan")
+        for t, b, h in zip(det["tindakan"], det["biaya_perbaikan"], det["harga_baru"])]
+    det = det.drop(columns=["biaya_perbaikan", "harga_baru"])
     ok = det[det["status"] == "Tertangani"]
     tunda = det[det["status"] == "Ditunda"]
     c = st.columns(4)
@@ -47,7 +56,7 @@ def tampil(user):
         else:
             d = d.copy()
             d["biaya"] = d["biaya"].apply(rp)
-            st.dataframe(d, use_container_width=True, hide_index=True)
+            tabel(d, use_container_width=True, hide_index=True)
     ganti = det[(det["tindakan"] == "Ganti")]
     if not ganti.empty:
         st.markdown("#### Usulan pengadaan pengganti & penghapusan barang")
@@ -55,7 +64,7 @@ def tampil(user):
                    "dan barang lamanya diusulkan untuk dihapus dari daftar barang.")
         g = ganti[["kode_unit", "nama_barang", "merk", "nama_ruangan", "biaya", "status"]].copy()
         g["biaya"] = g["biaya"].apply(rp)
-        st.dataframe(g, use_container_width=True, hide_index=True)
+        tabel(g, use_container_width=True, hide_index=True)
 
     if role == "kadis" and r["status_persetujuan"] == "Menunggu":
         st.markdown("### Persetujuan Kepala Dinas")
@@ -82,7 +91,7 @@ def _buat_rencana():
     periode = layanan.periode_saw_terbaru()
     with st.expander("Buat rencana baru (input pagu anggaran)", expanded=True):
         if not periode:
-            st.info("Belum ada hasil ranking SAW. Admin perlu menjalankan perhitungan SAW terlebih dahulu.")
+            st.info("Belum ada hasil ranking SAW. Admin (Pengurus Barang) perlu menjalankan perhitungan SAW terlebih dahulu.")
             return
         hs = layanan.hasil_saw_periode(periode)
         st.caption(f"Memakai ranking SAW periode {periode} ({len(hs)} unit). Unit diambil dari ranking teratas selama sisa anggaran "
@@ -92,14 +101,6 @@ def _buat_rencana():
             tahun = c[0].number_input("Tahun anggaran", 2020, 2100, layanan.tahun_sekarang() + 1)
             pagu = c[1].number_input("Pagu anggaran pemeliharaan (Rp)", 0, 10**11, 15_000_000, step=500_000)
             if st.form_submit_button("Susun rencana", type="primary"):
-                daftar = []
-                for _, h in hs.iterrows():
-                    tindakan, biaya = tentukan_tindakan(h["kondisi"], int(h["est_biaya"] or 0), int(h["harga_baru"] or 0))
-                    daftar.append({"id_hasil": int(h["id_hasil"]), "tindakan": tindakan, "biaya": biaya})
-                hasil, total = greedy_anggaran(daftar, int(pagu))
-                idr = db.execute("INSERT INTO rencana_pemeliharaan (id_user, tahun_anggaran, pagu_anggaran, total_biaya, status_persetujuan) "
-                                 "VALUES (NULL,%s,%s,%s,'Menunggu')", (int(tahun), int(pagu), int(total)))
-                db.executemany("INSERT INTO detail_rencana (id_rencana, id_hasil, tindakan, biaya, status) VALUES (%s,%s,%s,%s,%s)",
-                               [(idr, x["id_hasil"], x["tindakan"], x["biaya"], x["status"]) for x in hasil])
-                n_ok = sum(x["status"] == "Tertangani" for x in hasil)
-                st.success(f"Rencana #{idr} disusun: {n_ok} unit tertangani, total {rp(total)} dari pagu {rp(pagu)}. Menunggu persetujuan Kepala Dinas.")
+                idr, n_ok, total = proses.susun_rencana(int(tahun), int(pagu))
+                st.success(f"Rencana #{idr} disusun: {n_ok} unit tertangani, total {rp(total)} dari pagu {rp(pagu)}. "
+                           "Menunggu persetujuan Kepala Dinas.")
