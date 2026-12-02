@@ -1,126 +1,93 @@
 # SIPANDAI-BMD
 **Sistem Pendukung Keputusan Pemeliharaan Barang Inventaris Kantor**
-Dinas Perindustrian dan Perdagangan Provinsi Sulawesi Utara
+Dinas Perindustrian dan Perdagangan (Disperindag) Provinsi Sulawesi Utara
 
-Metode: **C4.5** (klasifikasi kondisi barang) · **SAW** (ranking prioritas penanganan) · **Greedy** (pemilihan unit sesuai pagu anggaran)
-Teknologi: Python + Streamlit. Database: **MySQL (XAMPP / phpMyAdmin)** saat dijalankan di laptop, atau **SQLite bawaan** saat di-hosting di Streamlit Community Cloud (dipilih otomatis).
+> Prototipe untuk tugas Proyek Akhir mata kuliah Sistem Pendukung Keputusan, bukan sistem resmi Pemprov Sulawesi Utara.
+
+Link aplikasi: **https://sipandai-bmd.streamlit.app**
 
 ---
 
-## 0. Hosting gratis di Streamlit Community Cloud (link publik)
-1. Buat repository **publik** di GitHub, misalnya `sipandai-bmd`. Klik **uploading an existing file**, lalu seret **seluruh isi** folder ini, termasuk folder `.streamlit`, `halaman`, dan `database`. Klik **Commit changes**.
-2. Buka **https://share.streamlit.io**, lalu klik **Continue with GitHub** dan izinkan akses.
-3. Klik **Create app**, lalu pilih **Deploy a public app from GitHub**:
-   - Repository: `namaanda/sipandai-bmd`
-   - Branch: `main`
-   - Main file path: `app.py`
-   - App URL: misalnya `sipandai-bmd` (hasilnya `https://sipandai-bmd.streamlit.app`)
-   - **Advanced settings**, Python version: **3.12**
-4. Klik **Deploy**. Tunggu 2-4 menit sampai aplikasi terbuka.
+## 1. Sistem ini untuk apa?
+Disperindag punya 441 unit barang di 19 ruangan (tercatat di KIR 2026). Kondisi barang di KIR dicatat per kelompok,
+misalnya "Komputer 14 unit – Baik", padahal satu-dua di antaranya bisa saja sering rusak. Dana perbaikan juga terbatas.
 
-Di cloud aplikasi otomatis memakai **SQLite** yang terisi data awal yang sama (441 unit, 150 data riwayat pemeriksaan, dan seterusnya).
-Catatan: Streamlit Cloud bisa me-restart aplikasi yang lama tidak dipakai. Bila itu terjadi, data kembali ke kondisi awal.
-Admin juga bisa mereset data kapan saja lewat menu samping, di **Reset data demo**.
+SIPANDAI-BMD membantu Pengurus Barang menjawab 3 pertanyaan:
+1. **Barang elektronik mana yang kondisinya kurang baik atau rusak?** → *Langkah 1 – Cek Kondisi* (metode **C4.5**)
+2. **Mana yang paling perlu ditangani lebih dulu?** → *Langkah 2 – Urutan Prioritas* (metode **SAW**)
+3. **Dengan dana yang ada, barang mana saja yang bisa dikerjakan?** → *Langkah 3 – Rencana Perbaikan* (metode **Greedy**)
 
-## 1. Yang perlu dipasang (menjalankan di laptop)
-1. **XAMPP** (sudah termasuk MySQL/MariaDB dan phpMyAdmin)
-2. **Python 3.10 atau lebih baru**. Saat memasang di Windows, centang *Add Python to PATH*.
+Rencana lalu disetujui atau ditolak oleh Kepala Dinas.
 
-## 2. Menyiapkan database
-1. Buka **XAMPP Control Panel**, lalu klik **Start** pada **Apache** dan **MySQL**.
-2. Buka browser ke `http://localhost/phpmyadmin`.
-3. Klik tab **Import**, lalu **Choose File** dan pilih `database/sipandai_bmd.sql`. Klik **Import** atau **Go** di bagian bawah.
-4. Setelah selesai, database **sipandai_bmd** muncul di panel kiri dengan 14 tabel.
+## 2. Siapa yang memakai?
+| Pengguna | Akun contoh | Yang bisa dilakukan |
+|---|---|---|
+| Pengurus Barang (Admin) | `admin` / `admin123` | Melihat daftar barang, mengubah data barang elektronik, mengelola data riwayat pemeriksaan, menjalankan Langkah 1-3, mengunduh laporan |
+| Kepala Dinas | `kadis` / `kadis123` | Melihat ringkasan dan urutan prioritas, menyetujui / menolak rencana, mengunduh laporan |
 
-> File SQL membuat ulang database dari awal (`DROP DATABASE IF EXISTS`). Kalau diimpor lagi, semua data kembali ke kondisi awal.
-> Ini berguna untuk mengulang demo.
+## 3. Data yang dipakai
+| Data | Jumlah | Asal |
+|---|---|---|
+| Daftar barang (KIR) | 145 baris / 441 unit, 19 ruangan | KIR Disperindag Sulut 2026 (kolom yang kosong diisi data contoh) |
+| Barang elektronik | 62 unit | Diambil dari KIR, dicatat per unit + data contoh: pemakaian, pernah diperbaiki, ada keluhan, kepentingan, biaya perbaikan, harga baru |
+| Data riwayat pemeriksaan | 60 data (48 untuk belajar, 12 untuk uji) | Data contoh: hasil pemeriksaan tahun-tahun sebelumnya |
 
-## 3. Menjalankan aplikasi
-Buka **Command Prompt / Terminal** di folder ini (folder yang berisi `app.py`), lalu jalankan:
+## 4. Cara kerja singkat
+**Langkah 1 – Cek Kondisi (C4.5).** Sistem belajar dari 48 data riwayat pemeriksaan dan membuat aturan, misalnya
+*"Jika pernah diperbaiki = Ya dan umur = Tua dan ada keluhan = Ya, maka Rusak Berat"*. Aturan diuji dengan 12 data
+uji (ketepatan **91,67%**), lalu dipakai untuk menebak kondisi 62 barang elektronik → **30 Baik, 22 Kurang Baik, 10 Rusak Berat**.
 
-```bash
+**Langkah 2 – Urutan Prioritas (SAW).** 32 barang Kurang Baik / Rusak Berat dinilai dengan 4 hal:
+
+| Kode | Yang dinilai | Bobot | Aturan |
+|---|---|---|---|
+| C1 | Kondisi barang (Kurang Baik = 2, Rusak Berat = 3) | 35% | makin besar makin diprioritaskan |
+| C2 | Umur barang (tahun) | 25% | makin besar makin diprioritaskan |
+| C3 | Kepentingan (Biasa 1, Penting 2, Sangat penting 3) | 20% | makin besar makin diprioritaskan |
+| C4 | Biaya perbaikan | 20% | makin kecil makin diprioritaskan |
+
+Nilai akhir 0-1; makin tinggi makin perlu ditangani.
+
+**Langkah 3 – Rencana Perbaikan (Greedy).** Barang diambil dari urutan teratas selama dana masih cukup. Barang Rusak Berat
+yang biaya perbaikannya lebih dari setengah harga baru diusulkan **diganti**. Contoh dana Rp 15.000.000 →
+**13 barang dikerjakan, Rp 14.550.000**, sisanya ditunda.
+
+Saat pertama dibuka, sistem sudah menjalankan Langkah 1-3 sekali (dana Rp 15 juta) supaya semua halaman langsung berisi
+contoh hasil. Tombol di setiap langkah bisa ditekan lagi untuk menghitung ulang.
+
+## 5. Urutan demo (untuk video)
+1. Masuk sebagai **admin** → **Beranda** (ringkasan + cara kerja).
+2. **Daftar Barang (KIR)** → pilih ruangan.
+3. **Barang Elektronik** → tunjukkan data 62 unit dan cara mengubah satu barang.
+4. **Data Riwayat Pemeriksaan** → data untuk sistem belajar.
+5. **Langkah 1 – Cek Kondisi** → tekan *Cek kondisi semua barang*, tunjukkan aturan, buka *Lihat cara hitung*.
+6. **Langkah 2 – Urutan Prioritas** → tekan *Hitung urutan prioritas*, buka *Lihat cara hitung*.
+7. **Langkah 3 – Rencana Perbaikan** → isi dana, tekan *Buat rencana*.
+8. Keluar, masuk sebagai **kadis** → **Persetujuan Rencana** → *Setujui rencana*.
+9. **Unduh Laporan** (Excel).
+
+## 6. Menjalankan di laptop
+**Cara cepat (tanpa XAMPP):**
+```
 pip install -r requirements.txt
 streamlit run app.py
 ```
+Buka http://localhost:8501. Database SQLite dibuat otomatis.
 
-Browser akan terbuka otomatis di `http://localhost:8501`.
+**Dengan XAMPP (MySQL / phpMyAdmin):**
+1. Jalankan XAMPP → *Start* MySQL.
+2. phpMyAdmin → tab *Import* → pilih `database/sipandai_bmd.sql` → *Go*.
+   (Atau klik dua kali `JALANKAN_SIPANDAI.bat`, yang mengimpor database dan menjalankan aplikasi sekaligus.)
+3. `streamlit run app.py`. Aplikasi otomatis memakai MySQL bila tersedia (atur di `config_db.py`).
 
-Kalau MySQL Anda memakai password (bawaan XAMPP tidak memakai password), ubah isi `config_db.py`.
-Cara termudah tanpa XAMPP: ubah `MODE = "sqlite"` di `config_db.py`, lalu jalankan `streamlit run app.py`.
-
-Di Windows Anda juga bisa klik dua kali **JALANKAN_SIPANDAI.bat**: file ini mengimpor database ke MySQL XAMPP, memasang paket, lalu menjalankan aplikasi.
-
-## 4. Akun demo
-| Peran | Username | Password |
-|---|---|---|
-| Pengurus Barang (Admin) | `admin` | `admin123` |
-| Pegawai Sekretariat | `pegawai_sek` | `pegawai123` |
-| Pegawai Perdagangan Luar Negeri | `pegawai_pln` | `pegawai123` |
-| Kasubag Perencanaan Keuangan | `kasubag` | `kasubag123` |
-| Kepala Dinas | `kadis` | `kadis123` |
-
-## 5. Urutan demo (cocok untuk video)
-Saat database pertama kali dibuat (atau setelah **Reset data demo**), sistem otomatis menjalankan seluruh alur sekali
-dengan parameter bawaan, yaitu latih model C4.5, prediksi kondisi, ranking SAW, dan rencana dengan pagu Rp 15.000.000.
-Karena itu semua menu langsung berisi hasil saat link dibuka. Tombol-tombol di bawah tetap bisa ditekan untuk menghitung ulang.
-
-1. Login sebagai **admin**, lalu buka **Dashboard** (ringkasan kondisi dan rencana terbaru).
-2. Buka **Data Unit Barang** (441 unit dari KIR) dan **Laporan Kerusakan** (riwayat keluhan & perbaikan).
-3. Buka **Data Riwayat Pemeriksaan** (150 data hasil pemeriksaan kondisi barang 2023-2025: 120 untuk pelatihan model, 30 untuk pengujian).
-4. Buka **Klasifikasi C4.5**:
-   - Tab 1: pohon keputusan, aturan JIKA-MAKA, akurasi, confusion matrix, dan tabel Entropy/Gain Ratio tiap node. Tekan **Latih model C4.5** untuk melatih ulang.
-   - Tab 2: kondisi 62 barang elektronik hasil prediksi. Tekan **Prediksi kondisi semua unit** untuk memprediksi ulang.
-   - Tab 3: (opsional) verifikasi hasil prediksi setelah barang dicek fisik.
-5. Buka **Kriteria & Bobot SAW** untuk melihat atau mengubah bobot C1-C5.
-6. Buka **Prioritas SAW** untuk melihat ranking beserta tab Matriks X, Normalisasi R, dan Nilai V. Tekan **Hitung ranking SAW** untuk menghitung ulang.
-7. Keluar, login sebagai **kasubag**, buka **Rencana Pemeliharaan**, isi pagu (misalnya Rp 15.000.000), lalu klik **Susun rencana** (Greedy).
-   Sesuai use case, hanya Kasubag Perencanaan Keuangan yang menginput pagu anggaran.
-8. Keluar, login sebagai **kadis**, buka **Rencana Pemeliharaan**, lalu klik **Setujui rencana**.
-9. Buka **Laporan** untuk mengunduh Excel.
-10. (Opsional) Login sebagai **pegawai_sek**, lalu **Laporkan Kerusakan** dan cek **Status Laporan**.
-
-Catatan biaya: di Prioritas SAW kolom biaya adalah **estimasi biaya perbaikan** (kriteria C5). Di Rencana, unit Rusak Berat
-yang biaya perbaikannya lebih dari 50% harga baru diusulkan **diganti**, sehingga biayanya memakai harga baru
-(contoh: AC AUX TUP-AC-01, perbaikan Rp 4.500.000 menjadi ganti Rp 5.500.000).
-
-## 6. Struktur folder
+## 7. Isi folder
 ```
-sipandai_bmd/
-├── app.py                 # halaman utama: login + menu per peran
-├── algoritma.py           # C4.5, SAW, Greedy (ditulis manual)
-├── proses.py              # alur latih -> prediksi -> SAW -> rencana (+ hasil awal otomatis)
-├── assets/logo_sulut.png  # logo di pojok kiri atas
-├── layanan.py             # query gabungan (fitur penilaian, hasil terbaru)
-├── db.py, config_db.py    # koneksi MySQL (XAMPP) / SQLite (cloud), dipilih otomatis
-├── ui.py                  # tema & komponen tampilan
-├── halaman/               # dashboard, master, kerusakan, c45, saw, rencana, laporan
-├── database/sipandai_bmd.sql
-├── .streamlit/config.toml # tema warna
-├── ERD_SIPANDAI-BMD.drawio
-└── requirements.txt
+app.py               halaman masuk + menu
+db.py, config_db.py  koneksi database (MySQL XAMPP atau SQLite otomatis)
+algoritma.py         C4.5, SAW, Greedy (ditulis sendiri, tanpa library machine learning)
+proses.py            Langkah 1-3
+layanan.py, ui.py    fungsi bantu dan tampilan
+halaman/             dashboard (Beranda), master (data), c45, saw, rencana, laporan
+database/            sipandai_bmd.sql (9 tabel + data)
+assets/              logo
 ```
-
-## 7. Cara sistem menghitung
-- **Fitur C4.5** dihitung otomatis dari database:
-  - Umur = tahun sekarang - tahun perolehan (Baru ≤ 3 tahun, Sedang 4-6 tahun, Tua > 6 tahun)
-  - Pemakaian = intensitas pemakaian unit
-  - Perbaikan = ada atau tidaknya riwayat perbaikan dalam 12 bulan terakhir
-  - Keluhan = ada atau tidaknya laporan kerusakan dalam 12 bulan terakhir
-- **Kriteria SAW:**
-  - C1 kondisi (benefit, 0,30)
-  - C2 umur (benefit, 0,20)
-  - C3 frekuensi laporan 12 bulan (benefit, 0,15)
-  - C4 kepentingan (benefit, 0,20)
-  - C5 estimasi biaya perbaikan (cost, 0,15)
-- **Greedy:** unit diambil dari ranking teratas selama sisa pagu cukup. Unit Rusak Berat yang biaya perbaikannya lebih dari 50% harga baru diusulkan **Ganti** (diganti dengan barang baru dan barang lama diusulkan dihapus).
-
-## 8. Masalah umum
-| Masalah | Solusi |
-|---|---|
-| "Tidak dapat terhubung ke database" | Pastikan MySQL di XAMPP berstatus Start dan file SQL sudah diimpor |
-| `streamlit` tidak dikenali | Jalankan `python -m streamlit run app.py` |
-| `Access denied for user 'root'` | Isi password MySQL di `config_db.py` |
-| Port 3306 dipakai aplikasi lain | Hentikan MySQL lain, atau ubah port di XAMPP dan `config_db.py` |
-
----
-*Data barang berasal dari KIR Disperindag Sulut 2026. Kolom yang kosong di KIR serta data pendukung algoritma (riwayat kerusakan, data riwayat pemeriksaan) adalah **data dummy** untuk keperluan tugas.*

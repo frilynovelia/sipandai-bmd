@@ -1,5 +1,5 @@
 """
-Algoritma SIPANDAI-BMD
+Algoritma SIPANDAI-BMD (versi sederhana)
 - C4.5  : klasifikasi kondisi barang (Baik / Kurang Baik / Rusak Berat)
 - SAW   : perangkingan prioritas penanganan barang
 - Greedy: pemilihan unit yang ditangani sesuai pagu anggaran
@@ -8,7 +8,9 @@ Semua ditulis manual (tanpa library machine learning) agar setiap langkah bisa d
 import math
 from collections import Counter
 
-ATRIBUT_C45 = ["umur", "pemakaian", "perbaikan", "keluhan"]
+ATRIBUT_C45 = ["umur", "pemakaian", "pernah_diperbaiki", "ada_keluhan"]
+LABEL = {"umur": "Umur barang", "pemakaian": "Pemakaian", "pernah_diperbaiki": "Pernah diperbaiki",
+         "ada_keluhan": "Ada keluhan"}
 KELAS = ["Baik", "Kurang Baik", "Rusak Berat"]
 NILAI_KONDISI = {"Baik": 1, "Kurang Baik": 2, "Rusak Berat": 3}
 
@@ -96,7 +98,7 @@ def aturan_c45(pohon, syarat=None):
     """Ubah pohon menjadi daftar aturan JIKA-MAKA."""
     syarat = syarat or []
     if pohon["daun"]:
-        teks = " DAN ".join(f"{a} = {v}" for a, v in syarat) or "(semua data)"
+        teks = " dan ".join(f"{LABEL.get(a, a)} = {v}" for a, v in syarat) or "(semua data)"
         return [{"kondisi_aturan": teks, "hasil_kondisi": pohon["kelas"], "jumlah_data": pohon["jumlah"]}]
     hasil = []
     for v, anak in pohon["cabang"].items():
@@ -140,7 +142,7 @@ def pohon_ke_dot(pohon, warna="#A4133C"):
         if node["daun"]:
             garis.append(f'{nid} [label="{node["kelas"]}\\n(n={node["jumlah"]})", shape=box, style="rounded,filled", fillcolor="{warna_kelas[node["kelas"]]}"];')
         else:
-            garis.append(f'{nid} [label="{node["atribut"].upper()}?", shape=ellipse, style=filled, fillcolor="{warna}", fontcolor=white];')
+            garis.append(f'{nid} [label="{LABEL.get(node["atribut"], node["atribut"])}?", shape=ellipse, style=filled, fillcolor="{warna}", fontcolor=white];')
             for v, anak in node["cabang"].items():
                 cid = jalan(anak)
                 garis.append(f'{nid} -> {cid} [label="{v}"];')
@@ -171,27 +173,27 @@ def bersihkan_untuk_simpan(pohon):
 
 # ============================== SAW ==============================
 def saw(alternatif, kriteria):
-    """alternatif: list dict berisi 'id' + nilai untuk setiap kriteria['sumber_data'].
-    kriteria   : list dict {kode_kriteria, nama_kriteria, jenis, bobot, sumber_data}.
+    """alternatif: list dict berisi 'id' + nilai untuk setiap kriteria (kunci = kode kriteria, mis. 'C1').
+    kriteria   : list dict {kode, nama, jenis, bobot}.
     Return dict: X (matriks keputusan), R (normalisasi), V (nilai preferensi), ranking."""
     if not alternatif:
         return {"X": [], "R": [], "hasil": [], "pembagi": {}}
     pembagi = {}
     for k in kriteria:
-        nilai = [float(a[k["sumber_data"]]) for a in alternatif]
-        pembagi[k["kode_kriteria"]] = max(nilai) if k["jenis"] == "benefit" else min(nilai)
+        nilai = [float(a[k["kode"]]) for a in alternatif]
+        pembagi[k["kode"]] = max(nilai) if k["jenis"] == "benefit" else min(nilai)
     X, R, hasil = [], [], []
     for a in alternatif:
         xr, rr, v = {"id": a["id"]}, {"id": a["id"]}, 0.0
         for k in kriteria:
-            x = float(a[k["sumber_data"]])
-            p = pembagi[k["kode_kriteria"]]
+            x = float(a[k["kode"]])
+            p = pembagi[k["kode"]]
             if k["jenis"] == "benefit":
                 r = x / p if p else 0.0
             else:
                 r = p / x if x else 1.0
-            xr[k["kode_kriteria"]] = x
-            rr[k["kode_kriteria"]] = round(r, 4)
+            xr[k["kode"]] = x
+            rr[k["kode"]] = round(r, 4)
             v += float(k["bobot"]) * r
         X.append(xr)
         R.append(rr)
@@ -204,7 +206,7 @@ def saw(alternatif, kriteria):
 
 # ============================== GREEDY ==============================
 def tentukan_tindakan(kondisi, est_biaya_perbaikan, harga_baru, batas_ganti=0.5):
-    """Rusak Berat dan biaya perbaikan > 50% harga baru -> Ganti; selain itu Perbaiki."""
+    """Rusak Berat dan biaya perbaikan lebih dari 50% harga baru -> Ganti (beli baru); selain itu Perbaiki."""
     if kondisi == "Rusak Berat" and harga_baru and est_biaya_perbaikan > batas_ganti * harga_baru:
         return "Ganti", int(harga_baru)
     return "Perbaiki", int(est_biaya_perbaikan)
@@ -217,7 +219,7 @@ def greedy_anggaran(daftar, pagu):
     for item in daftar:
         if item["biaya"] <= sisa:
             sisa -= item["biaya"]
-            hasil.append({**item, "status": "Tertangani"})
+            hasil.append({**item, "status": "Dikerjakan"})
         else:
             hasil.append({**item, "status": "Ditunda"})
     return hasil, int(pagu) - sisa
