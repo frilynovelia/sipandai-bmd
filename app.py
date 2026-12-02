@@ -6,6 +6,7 @@ Dinas Perindustrian dan Perdagangan Provinsi Sulawesi Utara
 Jalankan:  streamlit run app.py
 """
 import hashlib
+import os
 import streamlit as st
 
 st.set_page_config(page_title="SIPANDAI-BMD", page_icon="🏛️", layout="wide")
@@ -15,6 +16,13 @@ from ui import css  # noqa: E402
 from halaman import dashboard, master, kerusakan, c45, saw, rencana, laporan  # noqa: E402
 
 css()
+
+LOGO = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "logo_sulut.png")
+CATATAN = "Prototipe akademik (Proyek Akhir SPK) - bukan sistem resmi Pemprov Sulawesi Utara."
+try:  # logo di pojok kiri atas (header / sidebar)
+    st.logo(LOGO, size="large")
+except Exception:
+    pass
 
 MENU = {
     "admin": [("Dashboard", dashboard.tampil), ("Data Ruangan", master.ruangan), ("Data Unit Barang", master.unit),
@@ -32,7 +40,9 @@ NAMA_ROLE = {"admin": "Pengurus Barang", "pegawai": "Pegawai", "kasubag": "Kasub
 def halaman_login():
     _, tengah, _ = st.columns([1, 1.3, 1])
     with tengah:
-        st.markdown('<p class="judul-app">SIPANDAI-BMD</p>', unsafe_allow_html=True)
+        kol_logo, kol_judul = st.columns([1, 4], vertical_alignment="center")
+        kol_logo.image(LOGO, width=72)
+        kol_judul.markdown('<p class="judul-app">SIPANDAI-BMD</p>', unsafe_allow_html=True)
         st.markdown('<p class="sub-app">Sistem Pendukung Keputusan Pemeliharaan &amp; Pengadaan Barang Milik Daerah<br>'
                     'Disperindag Provinsi Sulawesi Utara</p>', unsafe_allow_html=True)
         ok, err = db.cek_koneksi()
@@ -54,6 +64,7 @@ def halaman_login():
                     user["id_ruangan"] = None if user["id_ruangan"] is None or str(user["id_ruangan"]) == "nan" else int(user["id_ruangan"])
                     st.session_state["user"] = user
                     st.rerun()
+        st.caption(CATATAN)
         st.caption("Akun demo: admin / admin123 · pegawai_sek / pegawai123 · kasubag / kasubag123 · kadis / kadis123")
 
 
@@ -72,6 +83,7 @@ def main():
         if st.button("Keluar", use_container_width=True):
             st.session_state.clear()
             st.rerun()
+        st.caption(CATATAN)
         st.caption("Metode: C4.5 (klasifikasi kondisi) · SAW (prioritas) · Greedy (anggaran)")
         st.caption("Database: " + ("MySQL (XAMPP)" if db.mode() == "mysql" else "SQLite (bawaan aplikasi)"))
         if user["role"] == "admin" and db.mode() == "sqlite":
