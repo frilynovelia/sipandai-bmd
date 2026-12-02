@@ -1,18 +1,9 @@
-"""Beranda: sapaan, kartu angka beranimasi, kondisi barang, rencana terbaru, cara kerja, dan video Sulawesi Utara."""
+"""Beranda: sapaan, kartu angka beranimasi, kondisi barang, rencana terbaru, dan cara kerja."""
 import streamlit as st
 import db
 import layanan
 from ui import hero_beranda, kartu_angka, judul_bagian, ikon, rp, _html
 
-# Video YouTube resmi (diputar langsung dari YouTube, tidak diunduh)
-VIDEO = [
-    ("Peluang Investasi Sulawesi Utara", "https://www.youtube.com/watch?v=IuuXuz6hvD0",
-     "Video Promosi Investasi Provinsi Sulawesi Utara 2022 · kanal YouTube Promosi Investasi Sulawesi Utara"),
-    ("UMKM & Karya Kreatif", "https://www.youtube.com/watch?v=8xN6-ON2V8g",
-     "Karya Kreatif Indonesia Seri I 2021 · kanal YouTube Bank Indonesia Sulawesi Utara"),
-    ("Bitung, Kota Kreatif", "https://www.youtube.com/watch?v=8zktRU92AOo",
-     "Video Profil Kota Kreatif Bitung, Sulawesi Utara · kanal YouTube Kementerian Pariwisata"),
-]
 WARNA = {"Baik": "#16A34A", "Kurang Baik": "#F59E0B", "Rusak Berat": "#DC2626"}
 
 
@@ -48,13 +39,6 @@ def halaman(user):
     <div class="lk tunda-3"><div class="no">3</div><b>Rencana Perbaikan</b><p>Barang diambil dari urutan teratas selama dana masih
     cukup, lalu dikirim ke Kepala Dinas untuk disetujui.</p><small>Metode Greedy · sesuai dana</small></div>
     </div>""")
-
-    judul_bagian("Mengenal Sulawesi Utara: industri, perdagangan, dan UMKM", "play")
-    tabs = st.tabs([v[0] for v in VIDEO])
-    for tab, (_, url, sumber) in zip(tabs, VIDEO):
-        with tab:
-            st.video(url)
-            st.caption(f"Sumber: {sumber}. Diputar langsung dari YouTube.")
 
 
 def _kondisi(el, k):
