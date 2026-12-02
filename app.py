@@ -11,7 +11,7 @@ st.set_page_config(page_title="SIPANDAI-BMD", page_icon="🏛️", layout="wide"
 
 import db  # noqa: E402
 import proses  # noqa: E402
-from ui import css  # noqa: E402
+from ui import css, logo_b64  # noqa: E402
 from halaman import dashboard, master, c45, saw, rencana, laporan  # noqa: E402
 
 css()
@@ -33,11 +33,6 @@ MENU = {
 NAMA_PERAN = {"admin": "Pengurus Barang (Admin)", "kadis": "Kepala Dinas"}
 
 
-def _logo_b64():
-    with open(LOGO, "rb") as f:
-        return base64.b64encode(f.read()).decode()
-
-
 def _hasil_awal():
     try:
         proses.siapkan_hasil_awal()
@@ -46,13 +41,14 @@ def _hasil_awal():
 
 
 def halaman_login():
+    st.markdown("<style>[data-testid='stApp']{background:linear-gradient(-45deg,#FBF6F7,#FCE4EA,#FFF7F9,#F9D9E2);"
+                "background-size:400% 400%;animation:geserWarna 16s ease infinite;}</style>", unsafe_allow_html=True)
     _, tengah, _ = st.columns([1, 1.3, 1])
     with tengah:
-        st.markdown(f'''<div style="display:flex;align-items:center;gap:16px;margin:8px 0 6px 0;">
-            <img src="data:image/png;base64,{_logo_b64()}" style="width:72px;height:auto;flex-shrink:0;" alt="Logo">
-            <div><p class="judul-app">SIPANDAI-BMD</p>
-            <p class="sub-app" style="margin:0;">Sistem Pendukung Keputusan Pemeliharaan Barang Inventaris Kantor<br>
-            Disperindag Provinsi Sulawesi Utara</p></div></div>''', unsafe_allow_html=True)
+        st.markdown(f'''<div class="masuk-hero"><div class="gelembung g1"></div><div class="gelembung g2"></div>
+            <div class="gelembung g3"></div><img src="data:image/png;base64,{logo_b64()}" alt="Logo Sulawesi Utara">
+            <h1>SIPANDAI-BMD</h1><p>Sistem Pendukung Keputusan Pemeliharaan Barang Inventaris Kantor<br>
+            Dinas Perindustrian dan Perdagangan Provinsi Sulawesi Utara</p></div>'''.replace("\n", ""), unsafe_allow_html=True)
         try:
             db.mode()
         except Exception as e:  # noqa
@@ -69,8 +65,9 @@ def halaman_login():
                     st.rerun()
                 else:
                     st.error("Nama pengguna atau kata sandi salah.")
-        st.caption(CATATAN)
-        st.caption("Akun contoh: admin / admin123 (Pengurus Barang) · kadis / kadis123 (Kepala Dinas)")
+        st.markdown(f'<p class="catatan">{CATATAN}<br>Akun contoh: <b>admin</b> / admin123 (Pengurus Barang) · '
+                    '<b>kadis</b> / kadis123 (Kepala Dinas)</p>', unsafe_allow_html=True)
+
 
 
 def main():
@@ -81,9 +78,11 @@ def main():
     _hasil_awal()
     menu = MENU[user["peran"]]
     with st.sidebar:
-        st.markdown('<p class="judul-app">SIPANDAI-BMD</p>', unsafe_allow_html=True)
-        st.caption("Disperindag Provinsi Sulawesi Utara")
-        st.markdown(f"**{user['nama']}**  \n{NAMA_PERAN[user['peran']]}")
+        inisial = "".join(k[0] for k in user["nama"].split()[:2]).upper()
+        st.markdown(f'<p class="sb-judul">SIPANDAI-BMD</p><p style="opacity:.8;margin:0;font-size:.85rem">'
+                    f'Disperindag Provinsi Sulawesi Utara</p><div class="sb-profil"><div class="sb-avatar">{inisial}</div>'
+                    f'<div><div class="sb-nama">{user["nama"]}</div><div class="sb-peran">{NAMA_PERAN[user["peran"]]}</div>'
+                    f'</div></div>', unsafe_allow_html=True)
         pilih = st.radio("Menu", [m[0] for m in menu], label_visibility="collapsed")
         st.divider()
         if st.button("Keluar", use_container_width=True):
