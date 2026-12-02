@@ -6,7 +6,7 @@ from ui import judul, rp
 
 
 def tampil(user):
-    judul("Dashboard", "Ringkasan kondisi Barang Milik Daerah - Disperindag Provinsi Sulawesi Utara")
+    judul("Dashboard", "Ringkasan kondisi barang inventaris kantor Disperindag Provinsi Sulawesi Utara")
     jml_ruang = int(db.query("SELECT COUNT(*) AS n FROM ruangan").iloc[0]["n"])
     jml_unit = int(db.query("SELECT COUNT(*) AS n FROM unit_barang").iloc[0]["n"])
     jml_nilai = int(db.query("SELECT COUNT(*) AS n FROM unit_barang WHERE kepentingan IS NOT NULL").iloc[0]["n"])

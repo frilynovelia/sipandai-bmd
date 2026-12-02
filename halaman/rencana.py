@@ -7,7 +7,7 @@ from ui import judul, rp, tabel
 
 
 def tampil(user):
-    judul("Rencana Pemeliharaan & Pengadaan", "Proses 5.0 dan 6.0: pilih unit sesuai pagu anggaran (Greedy), lalu ajukan ke Kepala Dinas")
+    judul("Rencana Pemeliharaan", "Proses 5.0 dan 6.0: pilih unit sesuai pagu anggaran (Greedy), lalu ajukan ke Kepala Dinas")
     role = user["role"]
     if role == "kasubag":
         _buat_rencana()
@@ -59,7 +59,7 @@ def tampil(user):
             tabel(d, use_container_width=True, hide_index=True)
     ganti = det[(det["tindakan"] == "Ganti")]
     if not ganti.empty:
-        st.markdown("#### Usulan pengadaan pengganti & penghapusan barang")
+        st.markdown("#### Usulan penggantian barang & penghapusan barang lama")
         st.caption("Unit Rusak Berat yang biaya perbaikannya lebih dari 50% harga baru diusulkan diganti, "
                    "dan barang lamanya diusulkan untuk dihapus dari daftar barang.")
         g = ganti[["kode_unit", "nama_barang", "merk", "nama_ruangan", "biaya", "status"]].copy()
