@@ -1,6 +1,6 @@
 -- =====================================================================
--- SIPANDAI-BMD : Sistem Pendukung Keputusan Pemeliharaan & Pengadaan
---                Barang Milik Daerah - Disperindag Provinsi Sulawesi Utara
+-- SIPANDAI-BMD : Sistem Pendukung Keputusan Pemeliharaan Barang
+--                Inventaris Kantor - Disperindag Provinsi Sulawesi Utara
 -- Database MySQL / MariaDB (XAMPP). Impor lewat phpMyAdmin > tab Import.
 -- Data barang berasal dari KIR Disperindag Sulut 2026; kolom yang kosong
 -- di KIR dan data pendukung algoritma adalah DATA DUMMY untuk tugas.
