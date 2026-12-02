@@ -1,5 +1,5 @@
 # SIPANDAI-BMD
-**Sistem Pendukung Keputusan Pemeliharaan & Pengadaan Barang Milik Daerah**
+**Sistem Pendukung Keputusan Pemeliharaan Barang Inventaris Kantor**
 Dinas Perindustrian dan Perdagangan Provinsi Sulawesi Utara
 
 Metode: **C4.5** (klasifikasi kondisi barang) · **SAW** (ranking prioritas penanganan) · **Greedy** (pemilihan unit sesuai pagu anggaran)
@@ -112,7 +112,7 @@ sipandai_bmd/
   - C3 frekuensi laporan 12 bulan (benefit, 0,15)
   - C4 kepentingan (benefit, 0,20)
   - C5 estimasi biaya perbaikan (cost, 0,15)
-- **Greedy:** unit diambil dari ranking teratas selama sisa pagu cukup. Unit Rusak Berat yang biaya perbaikannya lebih dari 50% harga baru diusulkan **Ganti** (pengadaan baru dan penghapusan barang lama).
+- **Greedy:** unit diambil dari ranking teratas selama sisa pagu cukup. Unit Rusak Berat yang biaya perbaikannya lebih dari 50% harga baru diusulkan **Ganti** (diganti dengan barang baru dan barang lama diusulkan dihapus).
 
 ## 8. Masalah umum
 | Masalah | Solusi |

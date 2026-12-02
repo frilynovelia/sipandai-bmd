@@ -1,6 +1,6 @@
 """
 SIPANDAI-BMD
-Sistem Pendukung Keputusan Pemeliharaan & Pengadaan Barang Milik Daerah
+Sistem Pendukung Keputusan Pemeliharaan Barang Inventaris Kantor
 Dinas Perindustrian dan Perdagangan Provinsi Sulawesi Utara
 
 Jalankan:  streamlit run app.py
@@ -58,7 +58,7 @@ def halaman_login():
         st.markdown(f'''<div style="display:flex;align-items:center;gap:16px;margin:8px 0 6px 0;">
             <img src="data:image/png;base64,{_logo_b64()}" style="width:72px;height:auto;flex-shrink:0;" alt="Logo">
             <div><p class="judul-app" style="line-height:1.35;padding-top:2px;">SIPANDAI-BMD</p>
-            <p class="sub-app" style="margin:0;">Sistem Pendukung Keputusan Pemeliharaan &amp; Pengadaan Barang Milik Daerah<br>
+            <p class="sub-app" style="margin:0;">Sistem Pendukung Keputusan Pemeliharaan Barang Inventaris Kantor<br>
             Disperindag Provinsi Sulawesi Utara</p></div></div>''', unsafe_allow_html=True)
         ok, err = db.cek_koneksi()
         if not ok:
