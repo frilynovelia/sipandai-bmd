@@ -52,7 +52,7 @@ def hitung_node(rows, atribut, target="kondisi"):
         gain = e_total - sisa
         gr = gain / split_info if split_info > 0 else 0.0
         tabel.append({"Atribut": a, "Nilai": "(total atribut)", "Jumlah": n,
-                      **{k: "" for k in KELAS}, "Entropy": None,
+                      **{k: None for k in KELAS}, "Entropy": None,
                       "Gain": round(gain, 4), "Split Info": round(split_info, 4), "Gain Ratio": round(gr, 4)})
     return e_total, tabel
 

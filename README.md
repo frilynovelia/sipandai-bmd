@@ -18,7 +18,7 @@ Teknologi: Python + Streamlit. Database: **MySQL (XAMPP / phpMyAdmin)** saat dij
    - **Advanced settings**, Python version: **3.12**
 4. Klik **Deploy**. Tunggu 2-4 menit sampai aplikasi terbuka.
 
-Di cloud aplikasi otomatis memakai **SQLite** yang terisi data awal yang sama (441 unit, 150 data latih, dan seterusnya).
+Di cloud aplikasi otomatis memakai **SQLite** yang terisi data awal yang sama (441 unit, 150 data riwayat pemeriksaan, dan seterusnya).
 Catatan: Streamlit Cloud bisa me-restart aplikasi yang lama tidak dipakai. Bila itu terjadi, data kembali ke kondisi awal.
 Admin juga bisa mereset data kapan saja lewat menu samping, di **Reset data demo**.
 
@@ -60,25 +60,36 @@ Di Windows Anda juga bisa klik dua kali **JALANKAN_SIPANDAI.bat**: file ini meng
 | Kepala Dinas | `kadis` | `kadis123` |
 
 ## 5. Urutan demo (cocok untuk video)
-1. Login sebagai **admin**, lalu buka **Dashboard** (hasil penilaian masih kosong).
+Saat database pertama kali dibuat (atau setelah **Reset data demo**), sistem otomatis menjalankan seluruh alur sekali
+dengan parameter bawaan, yaitu latih model C4.5, prediksi kondisi, ranking SAW, dan rencana dengan pagu Rp 15.000.000.
+Karena itu semua menu langsung berisi hasil saat link dibuka. Tombol-tombol di bawah tetap bisa ditekan untuk menghitung ulang.
+
+1. Login sebagai **admin**, lalu buka **Dashboard** (ringkasan kondisi dan rencana terbaru).
 2. Buka **Data Unit Barang** (441 unit dari KIR) dan **Laporan Kerusakan** (riwayat keluhan & perbaikan).
-3. Buka **Data Latih C4.5** (150 data: 120 latih, 30 uji).
-4. Buka **Klasifikasi C4.5** dan jalankan tiap tab:
-   - Tab 1: klik **Latih model C4.5**. Pohon keputusan, aturan JIKA-MAKA, akurasi, confusion matrix, dan tabel Entropy/Gain Ratio tiap node akan muncul.
-   - Tab 2: klik **Prediksi kondisi semua unit**. Kondisi 62 barang elektronik akan diprediksi.
+3. Buka **Data Riwayat Pemeriksaan** (150 data hasil pemeriksaan kondisi barang 2023-2025: 120 untuk pelatihan model, 30 untuk pengujian).
+4. Buka **Klasifikasi C4.5**:
+   - Tab 1: pohon keputusan, aturan JIKA-MAKA, akurasi, confusion matrix, dan tabel Entropy/Gain Ratio tiap node. Tekan **Latih model C4.5** untuk melatih ulang.
+   - Tab 2: kondisi 62 barang elektronik hasil prediksi. Tekan **Prediksi kondisi semua unit** untuk memprediksi ulang.
    - Tab 3: (opsional) verifikasi hasil prediksi setelah barang dicek fisik.
 5. Buka **Kriteria & Bobot SAW** untuk melihat atau mengubah bobot C1-C5.
-6. Buka **Prioritas SAW** dan klik **Hitung ranking SAW**. Hasilnya bisa dilihat di tab Matriks X, Normalisasi R, dan Nilai V.
-7. Buka **Rencana Pemeliharaan**, isi pagu (misalnya Rp 15.000.000), lalu klik **Susun rencana** (Greedy).
+6. Buka **Prioritas SAW** untuk melihat ranking beserta tab Matriks X, Normalisasi R, dan Nilai V. Tekan **Hitung ranking SAW** untuk menghitung ulang.
+7. Keluar, login sebagai **kasubag**, buka **Rencana Pemeliharaan**, isi pagu (misalnya Rp 15.000.000), lalu klik **Susun rencana** (Greedy).
+   Sesuai use case, hanya Kasubag Perencanaan Keuangan yang menginput pagu anggaran.
 8. Keluar, login sebagai **kadis**, buka **Rencana Pemeliharaan**, lalu klik **Setujui rencana**.
 9. Buka **Laporan** untuk mengunduh Excel.
 10. (Opsional) Login sebagai **pegawai_sek**, lalu **Laporkan Kerusakan** dan cek **Status Laporan**.
+
+Catatan biaya: di Prioritas SAW kolom biaya adalah **estimasi biaya perbaikan** (kriteria C5). Di Rencana, unit Rusak Berat
+yang biaya perbaikannya lebih dari 50% harga baru diusulkan **diganti**, sehingga biayanya memakai harga baru
+(contoh: AC AUX TUP-AC-01, perbaikan Rp 4.500.000 menjadi ganti Rp 5.500.000).
 
 ## 6. Struktur folder
 ```
 sipandai_bmd/
 ├── app.py                 # halaman utama: login + menu per peran
 ├── algoritma.py           # C4.5, SAW, Greedy (ditulis manual)
+├── proses.py              # alur latih -> prediksi -> SAW -> rencana (+ hasil awal otomatis)
+├── assets/logo_sulut.png  # logo di pojok kiri atas
 ├── layanan.py             # query gabungan (fitur penilaian, hasil terbaru)
 ├── db.py, config_db.py    # koneksi MySQL (XAMPP) / SQLite (cloud), dipilih otomatis
 ├── ui.py                  # tema & komponen tampilan
@@ -112,4 +123,4 @@ sipandai_bmd/
 | Port 3306 dipakai aplikasi lain | Hentikan MySQL lain, atau ubah port di XAMPP dan `config_db.py` |
 
 ---
-*Data barang berasal dari KIR Disperindag Sulut 2026. Kolom yang kosong di KIR serta data pendukung algoritma (riwayat kerusakan, data latih) adalah **data dummy** untuk keperluan tugas.*
+*Data barang berasal dari KIR Disperindag Sulut 2026. Kolom yang kosong di KIR serta data pendukung algoritma (riwayat kerusakan, data riwayat pemeriksaan) adalah **data dummy** untuk keperluan tugas.*

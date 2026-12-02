@@ -15,7 +15,7 @@ from config_db import DB, MODE
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 SQL_FILE = os.path.join(BASE, "database", "sipandai_bmd.sql")
-SQLITE_FILE = os.path.join(BASE, "database", "sipandai_bmd.sqlite")
+SQLITE_FILE = os.path.join(BASE, "database", "sipandai_bmd_v2.sqlite")
 
 _mode = None  # "mysql" / "sqlite"
 
