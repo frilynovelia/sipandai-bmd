@@ -74,7 +74,7 @@ CREATE TABLE riwayat_perbaikan (
   FOREIGN KEY (id_laporan) REFERENCES laporan_kerusakan(id_laporan) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
-CREATE TABLE data_latih (
+CREATE TABLE riwayat_pemeriksaan (
   id_data INT AUTO_INCREMENT PRIMARY KEY,
   umur ENUM('Baru','Sedang','Tua') NOT NULL,
   pemakaian ENUM('Rendah','Tinggi') NOT NULL,
@@ -87,7 +87,9 @@ CREATE TABLE data_latih (
 CREATE TABLE model_c45 (
   id_model INT AUTO_INCREMENT PRIMARY KEY,
   tanggal_latih DATETIME NOT NULL,
-  jumlah_data_latih INT,
+  jumlah_data_riwayat INT,
+  min_sampel INT DEFAULT 4,
+  min_gain DECIMAL(5,3) DEFAULT 0.010,
   akurasi DECIMAL(5,2),
   status_aktif TINYINT DEFAULT 1,
   struktur_pohon LONGTEXT
@@ -733,7 +735,7 @@ INSERT INTO riwayat_perbaikan (id_perbaikan,id_unit,id_laporan,tanggal_perbaikan
 (36,421,NULL,'2026-02-22','Servis berkala',350000),
 (37,435,NULL,'2026-03-19','Servis berkala',200000);
 
-INSERT INTO data_latih (id_data,umur,pemakaian,perbaikan,keluhan,kondisi,tipe_data) VALUES
+INSERT INTO riwayat_pemeriksaan (id_data,umur,pemakaian,perbaikan,keluhan,kondisi,tipe_data) VALUES
 (1,'Baru','Tinggi','Pernah','Ada','Kurang Baik','latih'),
 (2,'Sedang','Rendah','Tidak','Tidak','Baik','latih'),
 (3,'Sedang','Rendah','Pernah','Tidak','Kurang Baik','latih'),
@@ -834,7 +836,7 @@ INSERT INTO data_latih (id_data,umur,pemakaian,perbaikan,keluhan,kondisi,tipe_da
 (98,'Tua','Tinggi','Pernah','Ada','Rusak Berat','latih'),
 (99,'Tua','Tinggi','Pernah','Ada','Rusak Berat','latih'),
 (100,'Tua','Rendah','Tidak','Tidak','Baik','latih');
-INSERT INTO data_latih (id_data,umur,pemakaian,perbaikan,keluhan,kondisi,tipe_data) VALUES
+INSERT INTO riwayat_pemeriksaan (id_data,umur,pemakaian,perbaikan,keluhan,kondisi,tipe_data) VALUES
 (101,'Baru','Rendah','Tidak','Tidak','Baik','latih'),
 (102,'Sedang','Tinggi','Pernah','Ada','Kurang Baik','latih'),
 (103,'Baru','Rendah','Tidak','Tidak','Baik','latih'),
